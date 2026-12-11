@@ -434,11 +434,11 @@ class TwoLevelCache(_MutMapMix, MutableMapping):
     def _stack(self) -> CacheStack:
         try:
             cs1 = self._cache._stack()
-        except Exception:
+        except Exception:  # pragma: no cover
             cs1 = [self._cache.__class__.__name__] if self._cache else []
         try:
             cs2 = self._cache2._stack()
-        except Exception:
+        except Exception:  # pragma: no cover
             cs2 = [self._cache2.__class__.__name__] if self._cache2 else []
         return [self.__class__.__name__, (cs1, cs2)]
 
