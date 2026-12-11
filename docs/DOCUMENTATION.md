@@ -71,6 +71,9 @@ Keep stats, cache hit rate shown with `hits()`.
 scache = ctu.StatsCache(cache)
 ```
 
+The cache stats includes a `stack` entry which describe the main cache stack
+as a list of class names.
+
 ## TwoLevelCache
 
 Two-level cache, for instance a local in-memory cachetools cache for the first
