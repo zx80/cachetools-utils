@@ -801,8 +801,10 @@ class MemCached(_KeyMutMapMix, _StackMix, MutableMapping):
         return self._cache.stats()[b"curr_items"]  # type: ignore
 
     def stats(self) -> dict[str, Any]:
-        """Return MemCached stats."""
-        return self._cache.stats()  # type: ignore
+        """Return enriched MemCached stats."""
+        cstats = self._cache.stats()  # type: ignore
+        cstats["stack"] = self._stack()
+        return cstats
 
     def clear(self):  # pragma: no cover
         """Flush MemCached contents."""
@@ -904,7 +906,9 @@ class RedisCache(MutableMapping, _StackMix):
         return self._cache.info(*args, **kwargs)
 
     def stats(self) -> dict[str, Any]:
-        return self.info(section="stats")
+        cstats = self.info(section="stats")
+        cstats["stack"] = self._stack()
+        return cstats
 
     def dbsize(self, *args, **kwargs):
         """Return redis database size."""
