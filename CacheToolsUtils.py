@@ -419,7 +419,7 @@ class TwoLevelCache(_MutMapMix, MutableMapping):
         return self._cache.clear()
 
     def stats(self) -> dict[str, Any]:
-        data = {"type": 2}
+        data: dict[str, Any] = {"type": 2}
         try:
             data["cache1"] = self._cache.stats()  # type: ignore
         except Exception:
@@ -432,12 +432,14 @@ class TwoLevelCache(_MutMapMix, MutableMapping):
         return data
 
     def _stack(self) -> CacheStack:
+        cs1: CacheStack
         try:
-            cs1 = self._cache._stack()
+            cs1 = self._cache._stack()  # type: ignore
         except Exception:  # pragma: no cover
             cs1 = [self._cache.__class__.__name__] if self._cache else []
+        cs2: CacheStack
         try:
-            cs2 = self._cache2._stack()
+            cs2 = self._cache2._stack()  # type: ignore
         except Exception:  # pragma: no cover
             cs2 = [self._cache2.__class__.__name__] if self._cache2 else []
         return [self.__class__.__name__, (cs1, cs2)]
