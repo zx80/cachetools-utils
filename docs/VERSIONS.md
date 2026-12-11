@@ -26,6 +26,7 @@ Install [package](https://pypi.org/project/CacheToolsUtils/) from
 
 - improve stack display when using two level caches
 - improve stack tests
+- drop _3.11_ support to use `type`
 
 ## 12.1 on 2026-12-11
 

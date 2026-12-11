@@ -9,7 +9,7 @@ authors = [ { name = "Fabien Coelho", email = "cachetools.utils@coelho.net" } ]
 description = "Cachetools Utilities"
 readme = "README.md"
 license = "CC0-1.0"
-requires-python = ">= 3.10"
+requires-python = ">= 3.12"
 dependencies = [ "cachetools" ]
 classifiers = [
   "Development Status :: 5 - Production/Stable",

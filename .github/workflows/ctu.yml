@@ -14,8 +14,8 @@ jobs:
         python:
         # - version: "pypy3.10"
         #   deps: doc,dev,tests,crypt
-        - version: "pypy3.11"
-        - version: "3.11"
+        # - version: "pypy3.11"
+        # - version: "3.11"
         - version: "3.12"
         - version: "3.13"
         # 2025-03-07 KO crypt => cryptography
