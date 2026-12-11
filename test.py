@@ -327,16 +327,24 @@ def test_two_level_small():
     c0s = ctu.StatsCache(c0)
     c1s = ctu.StatsCache(c1)
     c2 = ctu.TwoLevelCache(c1s, c0s)
+    C0S, C1S = ["StatsCache", "TTLCache"], ["StatsCache", "LRUCache"]
+    C2S = ["TwoLevelCache", (C1S, C0S)]
     run_cached(c2)
     assert len(c1s) == 10
     assert len(c0s) == 50
     assert c0s._reads == c1s._reads
     assert c1s.hits() == 0.0
-    assert isinstance(c1s.stats(), dict)
     assert c0s.hits() > 0.8
-    assert isinstance(c0s.stats(), dict)
     assert c2.hits() > 0.0
-    assert isinstance(c2.stats(), dict)
+    c1ss = c1s.stats()
+    assert isinstance(c1ss, dict)
+    assert c1ss["stack"] == C1S
+    c0ss = c0s.stats()
+    assert isinstance(c0ss, dict)
+    assert c0ss["stack"] == C0S
+    c2s = c2.stats()
+    assert isinstance(c2s, dict)
+    assert c2s["stack"] == C2S
     c2.clear()
     setgetdel(c0)
     setgetdel(c1)
@@ -599,6 +607,7 @@ def test_encrypted_cache():
         del bcache[b"Hello"]
         assert b"Hello" not in bcache
         loops += 1
+        assert bcache._stack() == ["BytesCache", "ToBytesCache", "EncryptedCache", "DictCache", "dict"]
     # check that we looped as expected
     assert loops == len(CIPHERS)
     # just for coverage

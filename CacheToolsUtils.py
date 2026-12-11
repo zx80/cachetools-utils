@@ -20,6 +20,8 @@ __version__ = pkg_version("CacheToolsUtils")
 import logging
 log = logging.getLogger(__name__)
 
+type CacheStack = list[str | tuple[CacheStack, CacheStack]]
+
 
 #
 # UTILS: Abstract Classes and Mixins
@@ -95,7 +97,7 @@ class _StatsMix:
 class _StackMix:
     """Build Cache Stack Mixin."""
 
-    def _stack(self) -> list[str]:
+    def _stack(self) -> CacheStack:
         has_cache = hasattr(self, "_cache")
         has_stack = has_cache and hasattr(self._cache, "_stack")  # type: ignore
         return [self.__class__.__name__] + (
@@ -357,7 +359,7 @@ class StatsCache(_MutMapMix, _StackMix, MutableMapping):
         return self._cache.clear()
 
 
-class TwoLevelCache(_MutMapMix, _StackMix, MutableMapping):
+class TwoLevelCache(_MutMapMix, MutableMapping):
     """Two-Level Cache class for CacheTools.
 
     Parameters:
@@ -426,7 +428,19 @@ class TwoLevelCache(_MutMapMix, _StackMix, MutableMapping):
             data["cache2"] = self._cache2.stats()  # type: ignore
         except Exception:
             data["cache2"] = {}  # type: ignore
+        data["stack"] = self._stack()
         return data
+
+    def _stack(self) -> CacheStack:
+        try:
+            cs1 = self._cache._stack()
+        except Exception:
+            cs1 = [self._cache.__class__.__name__] if self._cache else []
+        try:
+            cs2 = self._cache2._stack()
+        except Exception:
+            cs2 = [self._cache2.__class__.__name__] if self._cache2 else []
+        return [self.__class__.__name__, (cs1, cs2)]
 
     def hits(self) -> float|None:
         data = self.stats()
