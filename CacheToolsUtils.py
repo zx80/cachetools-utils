@@ -84,10 +84,26 @@ class _StatsMix:
         return self._cache.hits()  # type: ignore
 
     def stats(self) -> dict[str, Any]:
-        return self._cache.stats()  # type: ignore
+        cstats = self._cache.stats()  # type: ignore
+        if cstats["type"] == 1:
+            cstats["stack"] = [self.__class__.__name__] + cstats["stack"]
+        return cstats
 
     def reset(self):
         return self._cache.reset()  # type: ignore
+
+
+class _StackMix:
+    """Build Cache Stack Mixin."""
+
+    def _stack(self) -> list[str]:
+        has_cache = hasattr(self, "_cache")
+        has_stack = has_cache and hasattr(self._cache, "_stack")  # type: ignore
+        return [self.__class__.__name__] + (
+            self._cache._stack() if has_stack else  # type: ignore
+            [self._cache.__class__.__name__] if has_cache else  # type: ignore
+            []
+        )
 
 
 class _RedisMix:  # pragma: no cover
@@ -116,7 +132,7 @@ class _RedisMix:  # pragma: no cover
 # CACHETOOLS EXTENSIONS
 #
 
-class DebugCache(_StatsMix, MutableMapping):
+class DebugCache(_StatsMix, _StackMix, MutableMapping):
     """Debug class.
 
     Parameters:
@@ -168,7 +184,7 @@ class DebugCache(_StatsMix, MutableMapping):
         return self._cache.reset()  # type: ignore
 
 
-class DictCache(_MutMapMix, MutableMapping):
+class DictCache(_MutMapMix, _StackMix, MutableMapping):
     """Cache class based on `dict`."""
 
     def __init__(self):
@@ -178,7 +194,7 @@ class DictCache(_MutMapMix, MutableMapping):
         self._cache.clear()
 
 
-class LockedCache(_MutMapMix, _StatsMix, _RedisMix, MutableMapping):
+class LockedCache(_MutMapMix, _StatsMix, _StackMix, _RedisMix, MutableMapping):
     """Cache class with a lock.
 
     Parameters:
@@ -217,7 +233,7 @@ class LockedCache(_MutMapMix, _StatsMix, _RedisMix, MutableMapping):
             return self._cache.__delitem__(key)
 
 
-class PrefixedCache(_KeyMutMapMix, _StatsMix, MutableMapping):
+class PrefixedCache(_KeyMutMapMix, _StatsMix, _StackMix, MutableMapping):
     """Cache class to add a key prefix.
 
     Parameters:
@@ -275,7 +291,7 @@ class AutoPrefixedCache(PrefixedCache):
         super().__init__(cache, prefix + sep)
 
 
-class StatsCache(_MutMapMix, MutableMapping):
+class StatsCache(_MutMapMix, _StackMix, MutableMapping):
     """Cache class to keep stats.
 
     Parameter:
@@ -307,6 +323,7 @@ class StatsCache(_MutMapMix, MutableMapping):
 
     def stats(self) -> dict[str, Any]:
         """Return available stats data as dict."""
+        # return jsonable stats and stack
         return {
             "type": 1,
             "tests": self._tests,
@@ -315,7 +332,8 @@ class StatsCache(_MutMapMix, MutableMapping):
             "dels": self._dels,
             "hits": self._hits,
             "hit_rate": self.hits(),
-            "size": self._cache.__len__()
+            "size": self._cache.__len__(),
+            "stack": self._stack()
         }
 
     def __contains__(self, key):
@@ -340,7 +358,7 @@ class StatsCache(_MutMapMix, MutableMapping):
         return self._cache.clear()
 
 
-class TwoLevelCache(_MutMapMix, MutableMapping):
+class TwoLevelCache(_MutMapMix, _StackMix, MutableMapping):
     """Two-Level Cache class for CacheTools.
 
     Parameters:
@@ -470,7 +488,7 @@ class _Cipher:
 #
 # Encrypted Cache
 #
-class EncryptedCache(_KeyMutMapMix, _StatsMix, MutableMapping):
+class EncryptedCache(_KeyMutMapMix, _StatsMix, _StackMix, MutableMapping):
     """Encrypted Bytes Key-Value Cache.
 
     Parameters:
@@ -530,7 +548,7 @@ class EncryptedCache(_KeyMutMapMix, _StatsMix, MutableMapping):
         return val
 
 
-class BytesCache(_KeyMutMapMix, _StatsMix, MutableMapping):
+class BytesCache(_KeyMutMapMix, _StatsMix, _StackMix, MutableMapping):
     """Map bytes to strings."""
 
     def __init__(self, cache):
@@ -549,7 +567,7 @@ class BytesCache(_KeyMutMapMix, _StatsMix, MutableMapping):
         return base64.b85decode(val)
 
 
-class ToBytesCache(_KeyMutMapMix, _StatsMix, MutableMapping):
+class ToBytesCache(_KeyMutMapMix, _StatsMix, _StackMix, MutableMapping):
     """Map (JSON-serializable) cache keys and values to bytes."""
 
     def __init__(self, cache):
@@ -751,7 +769,7 @@ class JsonSerde:
             raise CTUError(f"Unknown serialization format: {flag}")
 
 
-class MemCached(_KeyMutMapMix, MutableMapping):
+class MemCached(_KeyMutMapMix, _StackMix, MutableMapping):
     """MemCached-compatible wrapper class for cachetools with key encoding.
 
     Parameter:
@@ -797,7 +815,7 @@ class MemCached(_KeyMutMapMix, MutableMapping):
         return float(stats[b"get_hits"]) / max(stats[b"cmd_get"], 1)
 
 
-class PrefixedMemCached(MemCached):
+class PrefixedMemCached(MemCached, _StackMix):
     """MemCached-compatible wrapper class for cachetools with a key prefix.
 
     Parameters:
@@ -824,7 +842,7 @@ class PrefixedMemCached(MemCached):
 #
 # REDIS
 #
-class RedisCache(MutableMapping):
+class RedisCache(MutableMapping, _StackMix):
     """Redis TTL-ed wrapper for cachetools (`redis`).
 
     Parameters:
@@ -917,7 +935,7 @@ class RedisCache(MutableMapping):
         )
 
 
-class PrefixedRedisCache(RedisCache):
+class PrefixedRedisCache(RedisCache, _StackMix):
     """Prefixed Redis wrapper class for cachetools.
 
     Parameters:

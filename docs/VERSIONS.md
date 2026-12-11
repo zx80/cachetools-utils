@@ -22,6 +22,10 @@ Install [package](https://pypi.org/project/CacheToolsUtils/) from
 - think again the encryption design to allow persistant ciphers?
   this would require to change the `iv` at least?
 
+## ? on ?
+
+- show main cache stack
+
 ## 12.0 on 2026-11-10
 
 - bump github action versions.

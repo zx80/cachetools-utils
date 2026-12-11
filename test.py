@@ -174,7 +174,10 @@ def test_stats_ct():
     assert cache['[4,"a",true]'] == 114
     assert cache['[0,null,false]'] == -20
     assert cache.hits() > 0.8
-    assert isinstance(cache.stats(), dict)
+    cstats = cache.stats()
+    assert isinstance(cstats, dict)
+    assert cstats["type"] == 1
+    assert cstats["stack"] == ["StatsCache", "TTLCache"]
     cache.clear()
     setgetdel(c0)
     setgetdel(cache)
@@ -202,7 +205,9 @@ def test_memcached():
     assert len(cache) >= 50
     assert ec[b'[1,"a",true]'] == b"111"
     assert ec[b'[3,null,false]'] == b"-17"
-    assert isinstance(cache.stats(), dict)
+    cstats = cache.stats()
+    assert isinstance(cstats, dict)
+    assert cstats["stack"] == ["ToBytesCache", "EncryptedCache", "MemCached", "Client"]
 
 @pytest.mark.skipif(
     not has_service(port=11211),
@@ -523,7 +528,9 @@ def test_cached():
     cached("hello", 4)
     assert cached.cache_in("hello", 4)
     assert cache.hits() == 0.5
-    assert isinstance(cache.stats(), dict)
+    cstats = cache.stats()
+    assert isinstance(cstats, dict)
+    assert cstats["stack"] == ["StatsCache", "DictCache", "dict"]
     cached.cache_del("hello", 4)
     assert not cached.cache_in("hello", 4)
 
@@ -536,7 +543,9 @@ def test_debug():
     assert "Hello" in cache
     assert len(cache) > 0
     assert cache.hits() > 0.0
-    assert isinstance(cache.stats(), dict)
+    cstats = cache.stats()
+    assert isinstance(cstats, dict)
+    assert cstats["stack"] == ["DebugCache", "StatsCache", "DictCache", "dict"]
     has_hello = False
     for k in iter(cache):
         if k == "Hello":
