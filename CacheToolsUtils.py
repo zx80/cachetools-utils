@@ -85,8 +85,7 @@ class _StatsMix:
 
     def stats(self) -> dict[str, Any]:
         cstats = self._cache.stats()  # type: ignore
-        if cstats["type"] == 1:
-            cstats["stack"] = [self.__class__.__name__] + cstats["stack"]
+        cstats["stack"] = [self.__class__.__name__] + (cstats["stack"] if "stack" in cstats else [])
         return cstats
 
     def reset(self):
