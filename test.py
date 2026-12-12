@@ -1,5 +1,6 @@
 #! /usr/bin/env python
 
+import copy
 import sys
 import socket
 import importlib
@@ -727,3 +728,67 @@ def test_nogil():
     del cache
 
     assert not sys._is_gil_enabled()
+
+HELLO: dict[str, str] = {"hello": "world"}
+
+def test_copy_caches():
+    cache = ctu.DictCache()
+    # no copy
+    hello = copy.deepcopy(HELLO)
+    cache["x"] = hello
+    assert cache["x"] == HELLO
+    hello["calvin"] = "susie"
+    assert cache["x"] == hello
+    assert cache["x"] != HELLO
+    out = cache["x"]
+    out["susie"] = "calvin"
+    assert out == hello
+    assert cache["x"] == out
+    cache.clear()
+    assert len(cache) == 0
+    # copy in
+    hello = copy.deepcopy(HELLO)
+    cic = ctu.CopyInCache(cache)
+    assert cic._stack() == ["CopyInCache", "DictCache", "dict"]
+    cic["y"] = hello
+    assert cic["y"] == hello
+    hello["susie"] = "calvin"
+    assert cic["y"] != hello
+    assert cic["y"] == HELLO
+    out = cic["y"]
+    out["hobbes"] = "calvin"
+    assert cic["y"] == out
+    assert cic["y"] != HELLO
+    cache.clear()
+    assert len(cache) == 0
+    # copy out
+    hello = copy.deepcopy(HELLO)
+    coc = ctu.CopyOutCache(cache)
+    assert coc._stack() == ["CopyOutCache", "DictCache", "dict"]
+    coc["z"] = hello
+    assert coc["z"] == hello
+    hello["susie"] = "rosalyn"
+    assert coc["z"] == hello
+    assert coc["z"] != HELLO
+    out = coc["z"]
+    assert out == hello
+    out["hobbes"] = "susie"
+    assert out != hello
+    cache.clear()
+    assert len(cache) == 0
+    # copy all
+    hello = copy.deepcopy(HELLO)
+    cioc = ctu.CopyAllCache(cache)
+    assert cioc._stack() == ["CopyAllCache", "DictCache", "dict"]
+    cioc["w"] = hello
+    assert cioc["w"] == hello
+    assert cioc["w"] == HELLO
+    hello["calvin"] = "susie"
+    assert cioc["w"] != hello
+    assert cioc["w"] == HELLO
+    out = cioc["w"]
+    out["susie"] = "calvin"
+    assert cioc["w"] != out
+    assert cioc["w"] == HELLO
+    cache.clear()
+    assert len(cache) == 0

@@ -49,7 +49,7 @@ def bla(…):
 
 ## AutoPrefixedCache
 
-Add a counter-based prefix to an underlying cache to avoid key collisions.
+Add a global counter-based prefix to an underlying cache to avoid key collisions.
 
 ```python
 ttl_cache = cachetools.TTLCache(maxsize=1048576, ttl=120)
@@ -141,6 +141,12 @@ def foo(what, ever):
 
 Map keys and values to bytes, or
 handle bytes keys and values and map them to strings.
+
+## CopyInCache, CopyOutCache and CopyAllCache
+
+Copy the value on input, output or both, so that modifying the initial value
+(`CopyInCache`, `CopyAllCache`) or the output value (`CopyOutCache`, `CopyAllCache`)
+does not affect the internal cached value when kept as a reference in memory (eg `DictCache`).
 
 ## MemCached
 

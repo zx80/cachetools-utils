@@ -8,6 +8,7 @@ CacheTools Utilities. This code is public domain.
 from typing import Any
 from collections.abc import Callable, MutableMapping
 import abc
+import copy
 
 import base64
 import hashlib
@@ -34,6 +35,13 @@ class CTUError(Exception):
     pass
 
 
+class _InitMix:
+    """Basic initialization Mixin."""
+
+    def __init__(self, cache):
+        self._cache = cache
+
+
 class _MutMapMix:
     """Convenient MutableMapping Mixin, forward to `_cache`."""
 
@@ -57,6 +65,20 @@ class _MutMapMix:
 
     def __iter__(self):
         return self._cache.__iter__()
+
+
+class _CopyInMix:
+    """Copy input value Mixin"""
+
+    def __setitem__(self, key, val):
+        return self._cache.__setitem__(key, copy.deepcopy(val))
+
+
+class _CopyOutMix:
+    """Copy output value Mixin."""
+
+    def __getitem__(self, key):
+        return copy.deepcopy(self._cache.__getitem__(key))
 
 
 class _KeyMutMapMix(_MutMapMix):
@@ -185,6 +207,21 @@ class DebugCache(_StatsMix, _StackMix, MutableMapping):
         return self._cache.reset()  # type: ignore
 
 
+class CopyOutCache(_CopyOutMix, _MutMapMix, _StackMix, _InitMix, MutableMapping):
+    """Cache class with value copy on output."""
+    pass
+
+
+class CopyInCache(_CopyInMix, _MutMapMix, _StackMix, _InitMix, MutableMapping):
+    """Cache class with value copy on input."""
+    pass
+
+
+class CopyAllCache(_StackMix, _InitMix, _CopyInMix, _CopyOutMix, _MutMapMix, MutableMapping):
+    """Cache class with value copy on input and output."""
+    pass
+
+
 class DictCache(_MutMapMix, _StackMix, MutableMapping):
     """Cache class based on `dict`."""
 
@@ -203,7 +240,8 @@ class LockedCache(_MutMapMix, _StatsMix, _StackMix, _RedisMix, MutableMapping):
     - cache: actual cache.
     - lock: lock (context manager) to use
 
-    The locked layer should be the last one before the actual cache.
+    The locked layer should be the **last** one before the actual cache to
+    reduce the critical section.
 
     ```python
     import threading
@@ -563,11 +601,8 @@ class EncryptedCache(_KeyMutMapMix, _StatsMix, _StackMix, MutableMapping):
         return val
 
 
-class BytesCache(_KeyMutMapMix, _StatsMix, _StackMix, MutableMapping):
+class BytesCache(_KeyMutMapMix, _StatsMix, _StackMix, _InitMix, MutableMapping):
     """Map bytes to strings."""
-
-    def __init__(self, cache):
-        self._cache = cache
 
     def _key(self, key):
         # assert isinstance(key, bytes)
@@ -582,11 +617,8 @@ class BytesCache(_KeyMutMapMix, _StatsMix, _StackMix, MutableMapping):
         return base64.b85decode(val)
 
 
-class ToBytesCache(_KeyMutMapMix, _StatsMix, _StackMix, MutableMapping):
+class ToBytesCache(_KeyMutMapMix, _StatsMix, _StackMix, _InitMix, MutableMapping):
     """Map (JSON-serializable) cache keys and values to bytes."""
-
-    def __init__(self, cache):
-        self._cache = cache
 
     def _key(self, key):
         return json.dumps(key, sort_keys=True, separators=(",", ":")).encode("UTF-8")
