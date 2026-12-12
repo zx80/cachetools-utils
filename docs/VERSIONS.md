@@ -22,7 +22,7 @@ Install [package](https://pypi.org/project/CacheToolsUtils/) from
 - think again the encryption design to allow persistant ciphers?
   this would require to change the `iv` at least?
 
-## ? on ?
+## 13.0 on 2026-12-12
 
 - improve stack display when using two level caches
 - improve stack tests
